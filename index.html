@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SETABANK ATM</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Orbitron:wght@700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  body {
+    background: #0a0a14;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── Full-screen ATM ─── */
+  .atm-frame {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(170deg, #0d1b0f 0%, #091a0e 50%, #060f08 100%);
+  }
+
+  .atm-brand {
+    text-align: center;
+    padding: 2.5vh 0 1vh;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(11px, 1.6vw, 18px);
+    color: #2a6b3a;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .screen {
+    flex: 1;
+    margin: 1vh 3vw;
+    background: linear-gradient(180deg, #071f10 0%, #0c2916 50%, #071f10 100%);
+    border-radius: clamp(12px, 2vw, 24px);
+    border: 2px solid #1a3a22;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      inset 0 0 120px rgba(0,255,100,0.02),
+      0 0 40px rgba(0,0,0,0.5);
+  }
+
+  .screen::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.06) 3px,
+      rgba(0,0,0,0.06) 6px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .page {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: clamp(20px, 4vh, 50px) clamp(20px, 5vw, 60px);
+    position: relative;
+  }
+
+  .page.active {
+    display: flex;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* ─── Page 1: Welcome ─── */
+  .welcome-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    color: #00ff88;
+    text-align: center;
+    text-shadow: 0 0 30px rgba(0,255,136,0.3);
+    letter-spacing: clamp(3px, 0.8vw, 8px);
+    margin-bottom: 0.5vh;
+    line-height: 1.2;
+  }
+
+  .welcome-subtitle {
+    font-size: clamp(13px, 2vw, 20px);
+    color: #66ffaa;
+    opacity: 0.6;
+    margin-bottom: 3vh;
+    letter-spacing: 2px;
+  }
+
+  .photo-container {
+    width: clamp(250px, 50vw, 520px);
+    height: clamp(250px, 42vh, 520px);
+    border-radius: clamp(12px, 2vw, 20px);
+    overflow: hidden;
+    border: 3px solid rgba(0,255,136,0.2);
+    box-shadow: 0 0 50px rgba(0,255,136,0.08);
+    position: relative;
+    margin-bottom: 3vh;
+  }
+
+  .photo-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .btn-enter {
+    background: linear-gradient(135deg, #00cc66, #00aa55);
+    color: #fff;
+    border: none;
+    padding: clamp(14px, 2vh, 22px) clamp(50px, 10vw, 100px);
+    font-size: clamp(18px, 2.5vw, 28px);
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 5px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(0,204,102,0.3);
+  }
+
+  .btn-enter:hover {
+    background: linear-gradient(135deg, #00dd77, #00bb66);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,204,102,0.4);
+  }
+
+  .btn-enter:active { transform: translateY(0); }
+
+  /* ─── Page 2: Menu ─── */
+  .menu-header {
+    font-size: clamp(22px, 3.5vw, 36px);
+    color: #00ff88;
+    font-weight: 700;
+    margin-bottom: 1.5vh;
+    text-shadow: 0 0 15px rgba(0,255,136,0.3);
+  }
+
+  .menu-divider {
+    width: 60%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00ff88, transparent);
+    margin-bottom: 3vh;
+    opacity: 0.3;
+  }
+
+  .menu-wit {
+    font-size: clamp(14px, 2vw, 20px);
+    color: #55cc88;
+    opacity: 0.6;
+    margin-bottom: 5vh;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .menu-btn {
+    width: min(80%, 500px);
+    padding: clamp(20px, 3vh, 36px) clamp(24px, 4vw, 40px);
+    margin: clamp(6px, 1vh, 12px) 0;
+    background: rgba(0,255,136,0.04);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 14px;
+    color: #00ff88;
+    font-size: clamp(20px, 3vw, 30px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 3vw, 28px);
+  }
+
+  .menu-btn:hover {
+    background: rgba(0,255,136,0.1);
+    border-color: rgba(0,255,136,0.4);
+    transform: translateX(6px);
+  }
+
+  .menu-btn .num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 3.5vw, 36px);
+    opacity: 0.4;
+  }
+
+  /* ─── Page 3: PIN ─── */
+  .pin-label {
+    font-size: clamp(20px, 3vw, 30px);
+    color: #00ff88;
+    margin-bottom: 1vh;
+    font-weight: 700;
+  }
+
+  .pin-hint {
+    font-size: clamp(14px, 2vw, 20px);
+    color: #55cc88;
+    opacity: 0.6;
+    margin-bottom: 3vh;
+  }
+
+  .pin-display {
+    width: min(80%, 420px);
+    height: clamp(50px, 7vh, 72px);
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,255,136,0.25);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 2vh;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 3.5vw, 36px);
+    color: #00ff88;
+    letter-spacing: 8px;
+  }
+
+  .pin-error {
+    color: #ff5555;
+    font-size: clamp(14px, 2vw, 18px);
+    margin-bottom: 1.5vh;
+    min-height: clamp(20px, 3vh, 28px);
+    text-shadow: 0 0 10px rgba(255,50,50,0.3);
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(8px, 1.2vw, 14px);
+    width: min(80%, 420px);
+  }
+
+  .key {
+    height: clamp(52px, 7vh, 76px);
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.18);
+    border-radius: 12px;
+    color: #00ff88;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .key:hover {
+    background: rgba(0,255,136,0.13);
+    border-color: rgba(0,255,136,0.45);
+  }
+
+  .key:active {
+    transform: scale(0.95);
+    background: rgba(0,255,136,0.22);
+  }
+
+  .key.fn {
+    font-size: clamp(14px, 2vw, 20px);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+  }
+
+  .key.delete {
+    color: #ff8855;
+    border-color: rgba(255,136,85,0.25);
+    background: rgba(255,136,85,0.05);
+  }
+
+  .key.delete:hover { background: rgba(255,136,85,0.13); }
+
+  .key.confirm {
+    color: #55ccff;
+    border-color: rgba(85,204,255,0.25);
+    background: rgba(85,204,255,0.05);
+  }
+
+  .key.confirm:hover { background: rgba(85,204,255,0.13); }
+
+  /* ─── Page 4-1: Withdraw ─── */
+  .result-icon {
+    font-size: clamp(56px, 10vh, 96px);
+    margin-bottom: 2vh;
+  }
+
+  .result-title {
+    font-size: clamp(24px, 4vw, 38px);
+    color: #00ff88;
+    font-weight: 700;
+    margin-bottom: 1.5vh;
+    text-shadow: 0 0 20px rgba(0,255,136,0.3);
+  }
+
+  .result-desc {
+    font-size: clamp(15px, 2.2vw, 22px);
+    color: #55cc88;
+    opacity: 0.6;
+    margin-bottom: 5vh;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .btn-withdraw {
+    background: linear-gradient(135deg, #ff6633, #ff4411);
+    color: #fff;
+    border: none;
+    padding: clamp(16px, 2.5vh, 26px) clamp(48px, 8vw, 80px);
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    box-shadow: 0 6px 25px rgba(255,68,17,0.3);
+    letter-spacing: 4px;
+  }
+
+  .btn-withdraw:hover {
+    background: linear-gradient(135deg, #ff7744, #ff5522);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 35px rgba(255,68,17,0.4);
+  }
+
+  /* ─── Page 4-1b: Insert Card ─── */
+  .card-insert-screen { text-align: center; }
+
+  .card-anim {
+    font-size: clamp(72px, 12vh, 110px);
+    animation: cardBounce 1s ease-in-out infinite;
+    margin-bottom: 1.5vh;
+  }
+
+  @keyframes cardBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-16px); }
+  }
+
+  .card-msg {
+    font-size: clamp(28px, 4.5vw, 44px);
+    color: #00ff88;
+    font-weight: 700;
+    text-shadow: 0 0 25px rgba(0,255,136,0.4);
+    margin-bottom: 1.5vh;
+  }
+
+  .card-sub {
+    font-size: clamp(15px, 2vw, 22px);
+    color: #ffcc44;
+    animation: blink 1.2s ease-in-out infinite;
+    margin-bottom: 2vh;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .birthday-msg {
+    margin-top: 2vh;
+    padding: clamp(18px, 3vh, 32px) clamp(24px, 5vw, 48px);
+    background: rgba(255,204,68,0.06);
+    border: 1px solid rgba(255,204,68,0.2);
+    border-radius: 16px;
+    text-align: center;
+  }
+
+  .birthday-msg .big {
+    font-size: clamp(26px, 4vw, 42px);
+    color: #ffcc44;
+    font-weight: 900;
+    text-shadow: 0 0 20px rgba(255,204,68,0.3);
+    margin-bottom: 1vh;
+  }
+
+  .birthday-msg .small {
+    font-size: clamp(14px, 2vw, 20px);
+    color: #ffcc44;
+    opacity: 0.6;
+  }
+
+  .music-note {
+    position: absolute;
+    font-size: clamp(24px, 4vw, 36px);
+    color: #ffcc44;
+    opacity: 0;
+    animation: floatNote 2.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes floatNote {
+    0% { opacity: 0; transform: translateY(0) rotate(0deg) scale(0.5); }
+    15% { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: translateY(-180px) rotate(30deg) translateX(40px) scale(0.3); }
+  }
+
+  /* ─── Page 4-2: Balance (Celebration!) ─── */
+  .balance-label {
+    font-size: clamp(18px, 2.8vw, 28px);
+    color: #ffd700;
+    margin-bottom: 1vh;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(255,215,0,0.3);
+  }
+
+  .balance-amount {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(52px, 10vw, 90px);
+    font-weight: 900;
+    margin-bottom: 0.5vh;
+    background: linear-gradient(135deg, #ffd700 0%, #ffec80 25%, #ffd700 50%, #ffaa00 75%, #ffd700 100%);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: goldShimmer 2s ease-in-out infinite, balancePulse 1.5s ease-in-out infinite, balanceEntrance 0.8s ease-out;
+    filter: drop-shadow(0 0 20px rgba(255,215,0,0.5)) drop-shadow(0 0 40px rgba(255,170,0,0.3));
+    position: relative;
+  }
+
+  @keyframes goldShimmer {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  @keyframes balancePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  @keyframes balanceEntrance {
+    0% { opacity: 0; transform: scale(0.3) rotateY(90deg); }
+    50% { opacity: 1; transform: scale(1.15) rotateY(-10deg); }
+    100% { transform: scale(1) rotateY(0deg); }
+  }
+
+  .balance-won {
+    font-size: clamp(24px, 3.5vw, 36px);
+    color: #ffd700;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 900;
+    text-shadow: 0 0 15px rgba(255,215,0,0.4);
+    animation: wonBounce 0.6s ease-out 0.5s both;
+  }
+
+  @keyframes wonBounce {
+    0% { opacity: 0; transform: translateY(20px); }
+    60% { transform: translateY(-5px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .balance-wit {
+    font-size: clamp(14px, 2vw, 20px);
+    color: #ffcc44;
+    opacity: 0.7;
+    margin-top: 3vh;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .balance-celebration {
+    font-size: clamp(28px, 5vw, 48px);
+    margin-bottom: 1vh;
+    animation: celebEmoji 1s ease-in-out infinite;
+  }
+
+  @keyframes celebEmoji {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.2) rotate(-10deg); }
+    75% { transform: scale(1.2) rotate(10deg); }
+  }
+
+  /* Sparkles around the amount */
+  .sparkle-container {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: #ffd700;
+    border-radius: 50%;
+    animation: sparkleAnim 1.5s ease-in-out infinite;
+    box-shadow: 0 0 6px #ffd700, 0 0 12px #ffaa00;
+  }
+
+  @keyframes sparkleAnim {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Balance page confetti */
+  .balance-confetti-container {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+  }
+
+  .balance-confetti {
+    position: absolute;
+    top: -20px;
+    opacity: 0.9;
+    animation: balanceConfettiFall linear infinite;
+  }
+
+  @keyframes balanceConfettiFall {
+    0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(1080deg) scale(0.5); opacity: 0.3; }
+  }
+
+  /* Star burst */
+  .star-burst {
+    position: absolute;
+    font-size: 20px;
+    animation: starBurst 2s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes starBurst {
+    0% { opacity: 1; transform: scale(0) translate(0,0); }
+    50% { opacity: 1; transform: scale(1.2); }
+    100% { opacity: 0; transform: scale(0.5) translate(var(--tx), var(--ty)); }
+  }
+
+  /* ─── Bottom bar ─── */
+  .bottom-bar {
+    display: flex;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 20px);
+    padding: 1.5vh 0;
+    flex-shrink: 0;
+  }
+
+  .bottom-btn {
+    padding: clamp(10px, 1.5vh, 18px) clamp(24px, 4vw, 40px);
+    background: rgba(0,255,136,0.04);
+    border: 1px solid rgba(0,255,136,0.15);
+    border-radius: 10px;
+    color: #3a8a4a;
+    font-size: clamp(13px, 1.8vw, 18px);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+  }
+
+  .bottom-btn:hover {
+    background: rgba(0,255,136,0.08);
+    color: #55cc88;
+  }
+
+  .atm-footer {
+    text-align: center;
+    padding: 0 0 1.5vh;
+    font-size: clamp(10px, 1.3vw, 14px);
+    color: #1a3a22;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ─── Home button ─── */
+  .btn-home {
+    margin-top: 3vh;
+    padding: clamp(12px, 1.8vh, 20px) clamp(32px, 6vw, 56px);
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.18);
+    border-radius: 10px;
+    color: #00ff88;
+    font-size: clamp(15px, 2vw, 20px);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+  }
+
+  .btn-home:hover {
+    background: rgba(0,255,136,0.1);
+  }
+
+  /* ─── Confetti for birthday screen ─── */
+  .confetti-container {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+  }
+
+  .confetti {
+    position: absolute;
+    top: -20px;
+    width: 10px;
+    height: 10px;
+    opacity: 0.8;
+    animation: confettiFall linear infinite;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0.2; }
+  }
+</style>
+</head>
+<body>
+
+<div class="atm-frame">
+  <div class="atm-brand">SETABANK ATM SYSTEM</div>
+
+  <div class="screen">
+
+    <!-- PAGE 1: Welcome -->
+    <div class="page active" id="page1">
+      <div class="welcome-title">WELCOME TO<br>SETABANK</div>
+      <div class="welcome-subtitle">Since 1956</div>
+      <div class="photo-container">
+        <img src="bg.jpg" alt="가족사진">
+      </div>
+      <button class="btn-enter" onclick="goTo('page2')">ENTER</button>
+    </div>
+
+    <!-- PAGE 2: Menu -->
+    <div class="page" id="page2">
+      <div class="menu-header">거래를 선택해 주세요</div>
+      <div class="menu-divider"></div>
+      <div class="menu-wit">세타뱅크는 고객님의 행복한 노후를<br>언제나 응원합니다</div>
+      <button class="menu-btn" onclick="selectMenu('withdraw')">
+        <span class="num">1</span> 현금 출금
+      </button>
+      <button class="menu-btn" onclick="selectMenu('balance')">
+        <span class="num">2</span> 잔액 조회
+      </button>
+    </div>
+
+    <!-- PAGE 3: PIN -->
+    <div class="page" id="page3">
+      <div class="pin-label">본인 확인</div>
+      <div class="pin-hint">생년월일 8자리를 입력해 주세요</div>
+      <div class="pin-display" id="pinDisplay"></div>
+      <div class="pin-error" id="pinError"></div>
+      <div class="keypad">
+        <button class="key" onclick="pressKey('1')">1</button>
+        <button class="key" onclick="pressKey('2')">2</button>
+        <button class="key" onclick="pressKey('3')">3</button>
+        <button class="key" onclick="pressKey('4')">4</button>
+        <button class="key" onclick="pressKey('5')">5</button>
+        <button class="key" onclick="pressKey('6')">6</button>
+        <button class="key" onclick="pressKey('7')">7</button>
+        <button class="key" onclick="pressKey('8')">8</button>
+        <button class="key" onclick="pressKey('9')">9</button>
+        <button class="key fn delete" onclick="pressDelete()">지우기</button>
+        <button class="key" onclick="pressKey('0')">0</button>
+        <button class="key fn confirm" onclick="pressConfirm()">확인</button>
+      </div>
+    </div>
+
+    <!-- PAGE 4-1: Withdraw -->
+    <div class="page" id="page4_withdraw">
+      <div class="result-icon">💰</div>
+      <div class="result-title">출금 서비스</div>
+      <div class="result-desc">세타뱅크 VIP 고객님을 위한<br>특별 출금 서비스입니다</div>
+      <button class="btn-withdraw" onclick="goToCardInsert()">전 액 출 금</button>
+    </div>
+
+    <!-- PAGE 4-1b: Card Insert -->
+    <div class="page" id="page4_card">
+      <div class="confetti-container" id="confettiBox"></div>
+      <div class="card-insert-screen">
+        <div class="card-anim">💳</div>
+        <div class="card-msg">카드를 넣어주세요</div>
+        <div class="card-sub">처리 중입니다...</div>
+        <div class="birthday-msg">
+          <div class="big">🎂 칠순을 축하드립니다! 🎂</div>
+          <div class="small">사랑과 건강이 가득한 나날 되시길 바랍니다</div>
+        </div>
+      </div>
+      <span class="music-note" style="left:5%;top:70%;animation-delay:0s">♪</span>
+      <span class="music-note" style="left:18%;top:60%;animation-delay:0.5s">♫</span>
+      <span class="music-note" style="left:35%;top:75%;animation-delay:1.0s">♪</span>
+      <span class="music-note" style="left:52%;top:65%;animation-delay:1.5s">♫</span>
+      <span class="music-note" style="left:68%;top:72%;animation-delay:0.3s">♪</span>
+      <span class="music-note" style="left:82%;top:68%;animation-delay:0.8s">♫</span>
+      <span class="music-note" style="left:92%;top:74%;animation-delay:1.3s">♪</span>
+      <button class="btn-home" onclick="goHome()">처음으로</button>
+    </div>
+
+    <!-- PAGE 4-2: Balance (Celebration!) -->
+    <div class="page" id="page4_balance">
+      <div class="balance-confetti-container" id="balanceConfettiBox"></div>
+      <div class="sparkle-container" id="sparkleBox"></div>
+      <div class="balance-celebration">🎉🥳🎊</div>
+      <div class="balance-label">✨ 세타뱅크 보통예금 ✨</div>
+      <div class="balance-amount" id="balanceAmount">4,000,000</div>
+      <div class="balance-won">원</div>
+      <div class="balance-wit">※ 본 잔액에는 가족의 사랑은<br>포함되어 있지 않습니다<br>(사랑은 무한대입니다 ∞)</div>
+      <button class="btn-home" onclick="goHome()">처음으로</button>
+    </div>
+
+  </div>
+
+  <div class="bottom-bar">
+    <button class="bottom-btn" onclick="goHome()">처음으로</button>
+    <button class="bottom-btn" onclick="goBack()">이전</button>
+  </div>
+
+  <div class="atm-footer">SETABANK &copy; 2026 — 행복을 출금하세요</div>
+</div>
+
+<script>
+  let currentPage = 'page1';
+  let selectedMenu = '';
+  let pin = '';
+  const correctPin = '19560112';
+  let audioCtx = null;
+  let navHistory = ['page1'];
+
+  function goTo(pageId) {
+    document.getElementById(currentPage).classList.remove('active');
+    document.getElementById(pageId).classList.add('active');
+    currentPage = pageId;
+    navHistory.push(pageId);
+  }
+
+  function goHome() {
+    stopBirthdaySong();
+    clearConfetti();
+    pin = '';
+    updatePinDisplay();
+    document.getElementById('pinError').textContent = '';
+    document.getElementById(currentPage).classList.remove('active');
+    document.getElementById('page1').classList.add('active');
+    currentPage = 'page1';
+    navHistory = ['page1'];
+  }
+
+  function goBack() {
+    if (navHistory.length > 1) {
+      stopBirthdaySong();
+      clearConfetti();
+      navHistory.pop();
+      const prev = navHistory[navHistory.length - 1];
+      document.getElementById(currentPage).classList.remove('active');
+      document.getElementById(prev).classList.add('active');
+      currentPage = prev;
+      pin = '';
+      updatePinDisplay();
+      document.getElementById('pinError').textContent = '';
+    }
+  }
+
+  function selectMenu(type) {
+    selectedMenu = type;
+    pin = '';
+    updatePinDisplay();
+    document.getElementById('pinError').textContent = '';
+    goTo('page3');
+  }
+
+  function pressKey(num) {
+    if (pin.length < 8) {
+      pin += num;
+      updatePinDisplay();
+      document.getElementById('pinError').textContent = '';
+    }
+  }
+
+  function pressDelete() {
+    pin = pin.slice(0, -1);
+    updatePinDisplay();
+    document.getElementById('pinError').textContent = '';
+  }
+
+  function updatePinDisplay() {
+    const display = document.getElementById('pinDisplay');
+    display.textContent = '\u25CF'.repeat(pin.length);
+  }
+
+  function pressConfirm() {
+    if (pin.length < 8) {
+      document.getElementById('pinError').textContent = '8자리를 모두 입력해 주세요';
+      return;
+    }
+    if (pin === correctPin) {
+      if (selectedMenu === 'withdraw') {
+        goTo('page4_withdraw');
+      } else {
+        goTo('page4_balance');
+        startBalanceCelebration();
+      }
+    } else {
+      document.getElementById('pinError').textContent = '비밀번호가 올바르지 않습니다';
+      pin = '';
+      updatePinDisplay();
+    }
+  }
+
+  function goToCardInsert() {
+    goTo('page4_card');
+    spawnConfetti();
+    playBirthdaySong();
+  }
+
+  // ─── Confetti ───
+  function spawnConfetti() {
+    const box = document.getElementById('confettiBox');
+    const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff6eb4','#a855f7','#ff8c44'];
+    for (let i = 0; i < 50; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.width = (6 + Math.random() * 8) + 'px';
+      c.style.height = (6 + Math.random() * 8) + 'px';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      c.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+      c.style.animationDelay = (Math.random() * 3) + 's';
+      box.appendChild(c);
+    }
+  }
+
+  function clearConfetti() {
+    const box = document.getElementById('confettiBox');
+    box.innerHTML = '';
+  }
+
+  // ─── Birthday Song with Web Audio API (Upbeat version) ───
+  let songTimeouts = [];
+  let activeNodes = [];
+  let songLoopTimeout = null;
+
+  function playBirthdaySong() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    // Create a master compressor for punchier sound
+    const compressor = audioCtx.createDynamicsCompressor();
+    compressor.threshold.value = -20;
+    compressor.knee.value = 10;
+    compressor.ratio.value = 4;
+    compressor.connect(audioCtx.destination);
+
+    // Notes
+    const n = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+      G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+    };
+
+    // Upbeat tempo: BPM ~160, each beat = 0.375s
+    const b = 0.375; // beat duration
+
+    // Melody: [freq, startBeat, durationBeats]
+    const melody = [
+      // Bar 1-2: 생일 축하합니다
+      [n.C4, 0, 0.75], [n.C4, 0.75, 0.25], [n.D4, 1, 1], [n.C4, 2, 1], [n.F4, 3, 1], [n.E4, 4, 2],
+      // Bar 3-4: 생일 축하합니다
+      [n.C4, 6.5, 0.75], [n.C4, 7.25, 0.25], [n.D4, 7.5, 1], [n.C4, 8.5, 1], [n.G4, 9.5, 1], [n.F4, 10.5, 2],
+      // Bar 5-6: 사랑하는 우리 (이름)
+      [n.C4, 13, 0.75], [n.C4, 13.75, 0.25], [n.C5, 14, 1], [n.A4, 15, 1], [n.F4, 16, 0.75], [n.E4, 16.75, 0.75], [n.D4, 17.5, 1.5],
+      // Bar 7-8: 생일 축하합니다
+      [n.Bb4, 19.5, 0.75], [n.Bb4, 20.25, 0.25], [n.A4, 20.5, 1], [n.F4, 21.5, 1], [n.G4, 22.5, 1], [n.F4, 23.5, 2],
+    ];
+
+    // Bass line (root notes, octave lower)
+    const bass = [
+      [n.F4/2, 0, 2], [n.F4/2, 2, 2], [n.C4/1, 4, 2],
+      [n.F4/2, 6.5, 2], [n.C4/1, 8.5, 2], [n.F4/2, 10.5, 2],
+      [n.F4/2, 13, 2], [n.F4/2, 15, 2], [n.Bb4/2, 17.5, 1.5],
+      [n.Bb4/2, 19.5, 2], [n.F4/2, 21.5, 2], [n.C4/1, 23.5, 2],
+    ];
+
+    // Chord hits for rhythm
+    const chords = [
+      [[n.F4, n.A4, n.C5], 0, 0.3],
+      [[n.F4, n.A4, n.C5], 2, 0.3],
+      [[n.C4, n.E4, n.G4], 4, 0.5],
+      [[n.F4, n.A4, n.C5], 6.5, 0.3],
+      [[n.C4, n.E4, n.G4], 8.5, 0.3],
+      [[n.F4, n.A4, n.C5], 10.5, 0.5],
+      [[n.F4, n.A4, n.C5], 13, 0.3],
+      [[n.F4, n.A4, n.C5], 15, 0.3],
+      [[n.Bb4, n.D5, n.F5], 17.5, 0.5],
+      [[n.Bb4, n.D5, n.F5], 19.5, 0.3],
+      [[n.F4, n.A4, n.C5], 21.5, 0.3],
+      [[n.C4, n.E4, n.G4], 23.5, 0.5],
+    ];
+
+    // Percussion pattern (hi-hat style clicks)
+    const perc = [];
+    for (let i = 0; i < 26; i += 0.5) {
+      perc.push(i);
+    }
+
+    function scheduleSong() {
+      const startTime = audioCtx.currentTime + 0.1;
+
+      // Schedule melody
+      melody.forEach(([freq, startBeat, durBeats]) => {
+        const t = setTimeout(() => {
+          playMelodyNote(freq, durBeats * b, compressor, startTime + startBeat * b);
+        }, 0);
+        songTimeouts.push(t);
+      });
+
+      // Schedule bass
+      bass.forEach(([freq, startBeat, durBeats]) => {
+        const t = setTimeout(() => {
+          playBass(freq, durBeats * b, compressor, startTime + startBeat * b);
+        }, 0);
+        songTimeouts.push(t);
+      });
+
+      // Schedule chord stabs
+      chords.forEach(([freqs, startBeat, durBeats]) => {
+        const t = setTimeout(() => {
+          freqs.forEach(f => playChord(f, durBeats * b, compressor, startTime + startBeat * b));
+        }, 0);
+        songTimeouts.push(t);
+      });
+
+      // Schedule percussion
+      perc.forEach(beat => {
+        const t = setTimeout(() => {
+          playClick(compressor, startTime + beat * b);
+        }, 0);
+        songTimeouts.push(t);
+      });
+
+      // Loop after the song ends
+      const songDuration = 25.5 * b * 1000;
+      songLoopTimeout = setTimeout(() => {
+        if (audioCtx) scheduleSong();
+      }, songDuration + 500);
+      songTimeouts.push(songLoopTimeout);
+    }
+
+    scheduleSong();
+  }
+
+  function playMelodyNote(freq, duration, dest, when) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    // Bright square-ish wave for melody
+    osc.type = 'square';
+    osc.frequency.value = freq;
+
+    // Soften it
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 2000;
+    filter.Q.value = 1;
+
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.12, when + 0.03);
+    gain.gain.setValueAtTime(0.10, when + duration * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc.start(when);
+    osc.stop(when + duration + 0.05);
+    activeNodes.push(osc);
+  }
+
+  function playBass(freq, duration, dest, when) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.18, when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration * 0.8);
+
+    osc.connect(gain);
+    gain.connect(dest);
+
+    osc.start(when);
+    osc.stop(when + duration + 0.05);
+    activeNodes.push(osc);
+  }
+
+  function playChord(freq, duration, dest, when) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.06, when + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+
+    osc.connect(gain);
+    gain.connect(dest);
+
+    osc.start(when);
+    osc.stop(when + duration + 0.05);
+    activeNodes.push(osc);
+  }
+
+  function playClick(dest, when) {
+    if (!audioCtx) return;
+    const bufferSize = audioCtx.sampleRate * 0.02;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 10);
+    }
+
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.04;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 8000;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    source.start(when);
+    activeNodes.push(source);
+  }
+
+  function stopBirthdaySong() {
+    songTimeouts.forEach(t => clearTimeout(t));
+    songTimeouts = [];
+    activeNodes.forEach(node => {
+      try { node.stop(); } catch(e) {}
+    });
+    activeNodes = [];
+    if (audioCtx) {
+      audioCtx.close();
+      audioCtx = null;
+    }
+  }
+
+  // ─── Balance Celebration ───
+  let balanceFanfareCtx = null;
+  let balanceFanfareNodes = [];
+  let balanceFanfareTimeouts = [];
+  let balanceSparkleInterval = null;
+
+  function startBalanceCelebration() {
+    spawnBalanceConfetti();
+    startSparkles();
+    playFanfare();
+  }
+
+  function stopBalanceCelebration() {
+    // Stop confetti
+    const box = document.getElementById('balanceConfettiBox');
+    if (box) box.innerHTML = '';
+    // Stop sparkles
+    const sbox = document.getElementById('sparkleBox');
+    if (sbox) sbox.innerHTML = '';
+    if (balanceSparkleInterval) {
+      clearInterval(balanceSparkleInterval);
+      balanceSparkleInterval = null;
+    }
+    // Stop fanfare
+    balanceFanfareTimeouts.forEach(t => clearTimeout(t));
+    balanceFanfareTimeouts = [];
+    balanceFanfareNodes.forEach(node => {
+      try { node.stop(); } catch(e) {}
+    });
+    balanceFanfareNodes = [];
+    if (balanceFanfareCtx) {
+      balanceFanfareCtx.close();
+      balanceFanfareCtx = null;
+    }
+  }
+
+  function spawnBalanceConfetti() {
+    const box = document.getElementById('balanceConfettiBox');
+    const colors = ['#ffd700','#ff6b6b','#ff4081','#ffab40','#69f0ae','#40c4ff','#e040fb','#ff6e40','#ffd740'];
+    const shapes = ['●','■','▲','★','♦','❤','✦'];
+    for (let i = 0; i < 80; i++) {
+      const c = document.createElement('div');
+      c.className = 'balance-confetti';
+      c.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+      c.style.left = Math.random() * 100 + '%';
+      c.style.color = colors[Math.floor(Math.random() * colors.length)];
+      c.style.fontSize = (10 + Math.random() * 16) + 'px';
+      c.style.animationDuration = (2 + Math.random() * 4) + 's';
+      c.style.animationDelay = (Math.random() * 4) + 's';
+      box.appendChild(c);
+    }
+  }
+
+  function startSparkles() {
+    const box = document.getElementById('sparkleBox');
+    balanceSparkleInterval = setInterval(() => {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.left = (10 + Math.random() * 80) + '%';
+      s.style.top = (10 + Math.random() * 80) + '%';
+      s.style.animationDelay = '0s';
+      s.style.animationDuration = (0.8 + Math.random() * 1) + 's';
+      const size = 4 + Math.random() * 8;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      box.appendChild(s);
+      setTimeout(() => s.remove(), 2000);
+    }, 150);
+  }
+
+  // ─── Fanfare with Web Audio API ───
+  function playFanfare() {
+    balanceFanfareCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = balanceFanfareCtx;
+
+    const master = ctx.createGain();
+    master.gain.value = 0.5;
+    master.connect(ctx.destination);
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -15;
+    compressor.knee.value = 10;
+    compressor.ratio.value = 4;
+    compressor.connect(master);
+
+    // Note frequencies
+    const N = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+      A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00,
+      C6: 1046.50
+    };
+
+    const t = ctx.currentTime + 0.05;
+
+    // === Fanfare melody (triumphant brass-like) ===
+    function brass(freq, start, dur, vol) {
+      if (!balanceFanfareCtx) return;
+      // Sawtooth for brassy timbre
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.value = freq;
+
+      // Second osc slightly detuned for richness
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sawtooth';
+      osc2.frequency.value = freq * 1.003;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(800, start);
+      filter.frequency.linearRampToValueAtTime(2500, start + 0.05);
+      filter.frequency.linearRampToValueAtTime(1200, start + dur);
+      filter.Q.value = 2;
+
+      const gain = ctx.createGain();
+      const v = vol || 0.08;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(v, start + 0.04);
+      gain.gain.setValueAtTime(v * 0.85, start + dur * 0.7);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(compressor);
+
+      osc1.start(start);
+      osc1.stop(start + dur + 0.05);
+      osc2.start(start);
+      osc2.stop(start + dur + 0.05);
+      balanceFanfareNodes.push(osc1, osc2);
+    }
+
+    // Bright bell/chime
+    function chime(freq, start, dur) {
+      if (!balanceFanfareCtx) return;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.1, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      osc.connect(gain);
+      gain.connect(compressor);
+      osc.start(start);
+      osc.stop(start + dur + 0.05);
+      balanceFanfareNodes.push(osc);
+    }
+
+    // Timpani/drum roll effect
+    function drum(start, dur) {
+      if (!balanceFanfareCtx) return;
+      const bufSize = ctx.sampleRate * dur;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 3);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 300;
+      filter.Q.value = 1;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.15;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(compressor);
+      src.start(start);
+      balanceFanfareNodes.push(src);
+    }
+
+    // Cymbal crash
+    function crash(start) {
+      if (!balanceFanfareCtx) return;
+      const bufSize = ctx.sampleRate * 1.5;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.5);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 5000;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.06;
+
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(compressor);
+      src.start(start);
+      balanceFanfareNodes.push(src);
+    }
+
+    // === The Fanfare Composition ===
+    // Drum roll intro
+    drum(t, 0.4);
+
+    // Opening brass call: C-E-G-C (rising major arpeggio)
+    brass(N.C4, t + 0.3, 0.2, 0.08);
+    brass(N.E4, t + 0.5, 0.2, 0.09);
+    brass(N.G4, t + 0.7, 0.2, 0.10);
+    crash(t + 0.9);
+    brass(N.C5, t + 0.9, 0.6, 0.12);
+    // Harmony
+    brass(N.E4, t + 0.9, 0.6, 0.06);
+    brass(N.G4, t + 0.9, 0.6, 0.06);
+
+    // Second phrase: descending then triumphant rise
+    brass(N.A4, t + 1.6, 0.2, 0.08);
+    brass(N.G4, t + 1.8, 0.2, 0.08);
+    brass(N.A4, t + 2.0, 0.15, 0.09);
+    brass(N.B4, t + 2.15, 0.15, 0.09);
+    drum(t + 2.3, 0.3);
+    brass(N.C5, t + 2.3, 0.3, 0.11);
+    brass(N.E5, t + 2.6, 0.3, 0.12);
+    crash(t + 2.9);
+    brass(N.G5, t + 2.9, 0.8, 0.13);
+    // Full chord
+    brass(N.C5, t + 2.9, 0.8, 0.07);
+    brass(N.E5, t + 2.9, 0.8, 0.07);
+
+    // Chimes / sparkle overlay
+    chime(N.C6, t + 0.95, 0.8);
+    chime(N.G5, t + 1.2, 0.6);
+    chime(N.E5, t + 1.5, 0.5);
+    chime(N.C6, t + 2.95, 1.2);
+    chime(N.G5, t + 3.2, 0.8);
+    chime(N.E5, t + 3.5, 0.6);
+
+    // Final sustained chord with crescendo
+    const finalT = t + 3.8;
+    drum(finalT, 0.5);
+    crash(finalT + 0.1);
+
+    // Big final chord: C major spread
+    brass(N.C4, finalT + 0.1, 1.5, 0.10);
+    brass(N.E4, finalT + 0.1, 1.5, 0.08);
+    brass(N.G4, finalT + 0.1, 1.5, 0.08);
+    brass(N.C5, finalT + 0.1, 1.5, 0.10);
+    brass(N.E5, finalT + 0.1, 1.5, 0.08);
+    brass(N.G5, finalT + 0.1, 1.5, 0.10);
+
+    // Final chime flourish
+    chime(N.C6, finalT + 0.2, 2.0);
+    chime(N.E5, finalT + 0.4, 1.5);
+    chime(N.G5, finalT + 0.6, 1.2);
+    chime(N.C6, finalT + 0.8, 1.0);
+  }
+
+  // Update goHome and goBack to stop balance celebration
+  const _origGoHome = goHome;
+  goHome = function() {
+    stopBalanceCelebration();
+    _origGoHome();
+  };
+  const _origGoBack = goBack;
+  goBack = function() {
+    stopBalanceCelebration();
+    _origGoBack();
+  };
+</script>
+
+</body>
+</html>
